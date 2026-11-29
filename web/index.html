@@ -56,7 +56,24 @@ body.pwa-in .htile.inst{display:none}
    if(navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:o.filename});return}catch(e){if(e&&e.name==='AbortError')throw{code:'cancelled'}}}}
   var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=o.filename;document.body.appendChild(a);a.click();
   setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000)}}}
- window.claude={use:async function(n){return n==='dictation'?webDict():n==='downloads'?webDL():null}};
+ /* Emoji studio: the app draws for free on its own; with the person's own
+    Anthropic API key (kept only in this browser) Claude draws new icons. */
+ var KEYK='reshimarket-ai-key';
+ window.RM_AIKEY={get:function(){try{return localStorage.getItem(KEYK)||''}catch(e){return ''}},
+  set:function(k){try{k?localStorage.setItem(KEYK,k):localStorage.removeItem(KEYK)}catch(e){}}};
+ function webSample(){var key=window.RM_AIKEY.get();if(!key)return null;
+  return async function(prompt){var res;
+   try{res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{
+     'content-type':'application/json','x-api-key':window.RM_AIKEY.get(),'anthropic-version':'2026-10-21',
+     'anthropic-beta':'server-side-fallback-2026-07-01','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model:'claude-opus-5-5',max_tokens:16000,output_config:{effort:'low'},fallbacks:'default',
+     messages:[{role:'user',content:prompt}]})})}catch(e){throw{code:'network'}}
+   if(res.status===401||res.status===403)throw{code:'bad_key'};
+   if(res.status===429||res.status===529)throw{code:'rate_limited'};
+   if(!res.ok)throw{code:'error'};
+   var m=await res.json();if(m.stop_reason==='refusal')throw{code:'bad'};
+   return{text:(m.content||[]).filter(function(b){return b.type==='text'}).map(function(b){return b.text}).join('')}}}
+ window.claude={use:async function(n){return n==='dictation'?webDict():n==='downloads'?webDL():n==='sample'?webSample():null}};
 })();
 </script>
 </head><body>
@@ -270,6 +287,36 @@ body.qon .item .grip{width:22px}body.qon .item .ib{width:28px}body.qon .item .em
 #receipt{visibility:hidden}#receipt.show{visibility:visible}
 .homev .note{margin-top:18px}
 @media(max-width:400px){h1{font-size:28px}.brand svg{width:50px;height:50px}.st{font-size:12px;padding:3px 8px}.ib{width:32px}}
+.aihome{display:flex;flex-direction:column;gap:8px;margin:16px 0 4px;padding:14px;border-radius:22px;background:linear-gradient(120deg,color-mix(in srgb,var(--sun) 26%,var(--card)),color-mix(in srgb,#c9a4ff 30%,var(--card)));border:1px solid color-mix(in srgb,#c9a4ff 50%,var(--line))}
+.aihome strong{font-size:1.1em;font-weight:800}
+.aihome .row{margin:0;flex-wrap:nowrap}
+.aihome input{flex:1;height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-size:16px}
+.aimode{font-size:13px;color:var(--mut);margin:8px 0 0}
+.aikey{margin-top:10px;padding:10px 12px;border-radius:14px;border:1px dashed var(--line)}
+.aikey summary{cursor:pointer;font-weight:700;font-size:14px}
+.aikey .row input{flex:1;min-width:0}
+.htile.ai{grid-column:1/-1;min-height:84px;flex-direction:row;gap:14px;justify-content:flex-start;padding:12px 18px;text-align:start;background:linear-gradient(120deg,color-mix(in srgb,var(--sun) 30%,var(--card)),color-mix(in srgb,#c9a4ff 34%,var(--card)));border-color:color-mix(in srgb,#c9a4ff 50%,var(--line))}
+.htile.ai .e{font-size:36px}.htile.ai small{display:block}
+.aip textarea{min-height:64px}
+.aist{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}
+.aist .chip{height:36px;padding:0 12px;font-size:14px}
+.aist .chip.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.aisg{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 2px}
+.aisg button{height:34px;padding:0 10px;border-radius:999px;border:1px dashed var(--line);background:transparent;font-size:14px}
+.aig{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:14px 0 6px}
+.aic{aspect-ratio:1;max-width:100%;border-radius:20px;border:2px solid var(--line);background:color-mix(in srgb,var(--sun) 10%,var(--card));display:grid;place-items:center;padding:12%;font-size:13px;color:var(--mut)}
+.aic img{width:100%;height:100%;object-fit:contain}
+.aic.on{border-color:var(--ink);box-shadow:0 0 0 3px var(--sun)}
+.aic.wait{animation:aiw 1.2s ease-in-out infinite}
+@keyframes aiw{50%{background:color-mix(in srgb,#c9a4ff 25%,var(--card))}}
+.ailib{display:grid;grid-template-columns:repeat(auto-fill,minmax(56px,1fr));gap:6px;margin-top:6px}
+.ailib>div{position:relative}
+.ailib .aic{border-radius:14px;padding:10%;width:100%}
+.ailib .x{position:absolute;top:-6px;left:-6px;width:24px;height:24px;border-radius:999px;border:0;background:var(--ink);color:var(--bg);font-size:12px;line-height:1}
+.plib{display:flex;gap:4px;overflow-x:auto;padding:2px 0 8px}
+.plib button{flex:none;width:50px;height:50px;border:0;background:none;border-radius:12px;font-size:28px}
+.plib button.on{background:color-mix(in srgb,var(--sun) 45%,transparent);outline:2px solid var(--sun)}
+.plib .cic{width:36px;height:36px}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 <div id="home" class="app homev"></div>
@@ -343,8 +390,8 @@ function cleanSvg(txt){const m=String(txt||'').match(/<svg[\s\S]*?<\/svg>/i);if(
  walk(root);root.setAttribute('xmlns','http://www.w3.org/2000/svg');if(!root.getAttribute('viewBox'))root.setAttribute('viewBox','0 0 64 64');root.removeAttribute('width');root.removeAttribute('height');
  const out=new XMLSerializer().serializeToString(root).replace(/\s+/g,' ');return out.length>9000?null:out}
 let SAMPLE=null;
-async function genIcon(desc){const p=`Draw ONE icon in the style of a flat, colorful emoji (like Apple/Google emoji) for this shopping-list item or idea (written in Hebrew): "${desc}".
-Rules: output ONLY a single <svg> element, nothing before or after. viewBox="0 0 64 64". Use only path, circle, ellipse, rect, polygon, g, and optionally one linearGradient. No text, no letters, no <style>, no images. Bold simple shapes, soft shading, filling most of the canvas, transparent background. Make it clearly recognizable and distinct from a generic emoji. Keep it under 2500 characters.`;
+async function genIcon(desc,sty){const p=`Draw ONE icon in the style of a flat, colorful emoji (like Apple/Google emoji) for this shopping-list item or idea (written in Hebrew): "${desc}".
+Rules: output ONLY a single <svg> element, nothing before or after. viewBox="0 0 64 64". Use only path, circle, ellipse, rect, polygon, g, and optionally one linearGradient. No text, no letters, no <style>, no images. Bold simple shapes, soft shading, filling most of the canvas, transparent background. Make it clearly recognizable and distinct from a generic emoji. Keep it under 2500 characters.${sty?" Visual style: "+sty+".":""}`;
  const r=await SAMPLE(p,{modelTier:'default',cache:false});return cleanSvg(r&&r.text)}
 const norm=s=>String(s).replace(/[\u0591-\u05C7]/g,'').trim().replace(/\s+/g,' ');
 const fold=s=>s.replace(/ך/g,'כ').replace(/ם/g,'מ').replace(/ן/g,'נ').replace(/ף/g,'פ').replace(/ץ/g,'צ').replace(/״/g,'"').replace(/׳/g,"'");
@@ -356,10 +403,12 @@ const EG=[['אוכל','🍏🍎🍐🍊🍋🍌🍉🍇🍓🫐🍈🍒🍑🥭�
 const graph=s=>window.Intl&&Intl.Segmenter?[...new Intl.Segmenter('he',{granularity:'grapheme'}).segment(s)].map(x=>x.segment):Array.from(s);
 const EGL=EG.map(([n,s])=>[n,graph(s)]);
 let pk=null;
+document.addEventListener('input',e=>{if(e.target.id==='ai-d')ai.desc=e.target.value});
+document.addEventListener('submit',e=>{if(!e.target.dataset||!e.target.dataset.aiForm)return;e.preventDefault();const v=norm($('#h-ai').value);ai.desc=v;ai.res=[];ai.err='';ai.sel=-1;aiSheet();if(v)aiAct('aigo',null);else{const d=$('#ai-d');if(d)d.focus()}});
 document.addEventListener('input',e=>{if(e.target.id==='m-badge'&&pk){pk.mb=graph(e.target.value.trim()).slice(0,2).join('');mixBuild()}});
 document.addEventListener('toggle',e=>{if(e.target.id==='mixd'&&pk){pk.mixOpen=e.target.open;if(pk.mixOpen)mixBuild();else{pk.sel=pk.base;const v=$('#pv');if(v)v.innerHTML=E(pk.sel)}}},true);
 function openPicker(title,cur,ok,back){const dm=String(title).match(/״([^״]+)״/);pk={title,cur,sel:cur,ok,back,g:pk&&pk.g||0,desc:dm?dm[1]:'',base:String(cur||'').startsWith('svg:')?'🛒':(cur||'🛒'),mc:'#8ec5ff',mb:'',mixOpen:false};drawPicker()}
-function drawPicker(){openSheet(`<h3>בחירת אימוג׳י</h3><div class="pv"><span id="pv">${E(pk.sel)}</span><div><strong>ל${esc(pk.title)}</strong><small>עכשיו: ${E(pk.cur)}</small></div></div><details class="mix" id="mixd"${pk.mixOpen?' open':''}><summary>🎨 אימוג׳י מורכב <small>בחינם</small></summary><div class="hint" style="margin:4px 0 8px">בוחרים אימוג׳י מהרשימה למטה, צבע רקע ותג קטן בפינה. כך לכל מוצר כפול יש סימן משלו.</div><div class="sws">${MIXC.map(c=>`<button class="swc${pk.mc===c?' on':''}" data-act="mixc" data-c="${c}" style="background:${c||'var(--card)'}" aria-label="${c?'צבע רקע':'בלי רקע'}">${c?'':'⌀'}</button>`).join('')}</div><div class="row"><input id="m-badge" maxlength="4" value="${esc(pk.mb||'')}" placeholder="תג בפינה: אות או אימוג׳י" aria-label="תג בפינה"><button class="btn" data-act="mixgo">הצגה</button></div></details>${SAMPLE?`<div class="gen"><strong>✨ יצירת אימוג׳י חדש</strong><div class="hint" style="margin:2px 0 0">כותבים מוצר או רעיון, ו-Claude מצייר אייקון מיוחד רק בשבילו</div><div class="row"><input id="g-desc" value="${esc(pk.desc||'')}" placeholder="למשל: שמנת להקצפה" aria-label="תיאור לאימוג׳י"><button class="btn" data-act="egen" id="g-btn">ליצור</button></div></div>`:''}<div class="tabs">${EGL.map(([n],i)=>`<button class="tab${i===pk.g?' on':''}" data-act="egrp" data-g="${i}">${n}</button>`).join('')}</div><div class="egrid">${EGL[pk.g][1].map(e=>`<button class="${e===pk.sel?'on':''}" data-act="epick" data-e="${esc(e)}">${e}</button>`).join('')}</div><label>או להקליד כל אימוג׳י מהמקלדת<input id="e-typed" maxlength="8" placeholder="🙂"></label><div class="row"><button class="btn" data-act="eok">אישור</button><button class="btn ghost" data-act="ecancel">ביטול</button></div>`)}
+function drawPicker(){openSheet(`<h3>בחירת אימוג׳י</h3><div class="pv"><span id="pv">${E(pk.sel)}</span><div><strong>ל${esc(pk.title)}</strong><small>עכשיו: ${E(pk.cur)}</small></div></div><details class="mix" id="mixd"${pk.mixOpen?' open':''}><summary>🎨 אימוג׳י מורכב <small>בחינם</small></summary><div class="hint" style="margin:4px 0 8px">בוחרים אימוג׳י מהרשימה למטה, צבע רקע ותג קטן בפינה. כך לכל מוצר כפול יש סימן משלו.</div><div class="sws">${MIXC.map(c=>`<button class="swc${pk.mc===c?' on':''}" data-act="mixc" data-c="${c}" style="background:${c||'var(--card)'}" aria-label="${c?'צבע רקע':'בלי רקע'}">${c?'':'⌀'}</button>`).join('')}</div><div class="row"><input id="m-badge" maxlength="4" value="${esc(pk.mb||'')}" placeholder="תג בפינה: אות או אימוג׳י" aria-label="תג בפינה"><button class="btn" data-act="mixgo">הצגה</button></div></details>${SAMPLE?`<div class="gen"><strong>✨ יצירת אימוג׳י חדש</strong><div class="hint" style="margin:2px 0 0">כותבים מוצר או רעיון, ו-Claude מצייר אייקון מיוחד רק בשבילו</div><div class="row"><input id="g-desc" value="${esc(pk.desc||'')}" placeholder="למשל: שמנת להקצפה" aria-label="תיאור לאימוג׳י"><button class="btn" data-act="egen" id="g-btn">ליצור</button></div></div>`:''}${(st.set.aiLib||[]).length?`<strong style="font-size:15px">✨ האוסף שלי</strong><div class="plib">${st.set.aiLib.map((v,i)=>`<button class="${v===pk.sel?'on':''}" data-act="aiplib" data-i="${i}" aria-label="אימוג׳י מהאוסף">${E(v)}</button>`).join('')}</div>`:''}<div class="tabs">${EGL.map(([n],i)=>`<button class="tab${i===pk.g?' on':''}" data-act="egrp" data-g="${i}">${n}</button>`).join('')}</div><div class="egrid">${EGL[pk.g][1].map(e=>`<button class="${e===pk.sel?'on':''}" data-act="epick" data-e="${esc(e)}">${e}</button>`).join('')}</div><label>או להקליד כל אימוג׳י מהמקלדת<input id="e-typed" maxlength="8" placeholder="🙂"></label><div class="row"><button class="btn" data-act="eok">אישור</button><button class="btn ghost" data-act="ecancel">ביטול</button></div>`)}
 const mk=(name,have,qty)=>({id:nid(),name,emoji:emojiFor(name),have:!!have,qty:qty||1,inCart:false});
 const mc=(name,color,items)=>({id:nid(),name,color,emoji:catEmoji(name),open:true,items:items.map(a=>Array.isArray(a)?mk(...a):mk(a,false))});
 function seed(){return{cur:0,lists:[
@@ -386,7 +435,7 @@ try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.st&&o.st.lists&&o.st.l
 let fresh=!st;
 if(!st)st=seed();
 fixSt();
-function fixSt(){if(!st.set)st.set={};const d={name:'מרים',mode:'auto',fs:16,g1:null,g2:null,ink:null,pat:true,snd:true};for(const k in d)if(!(k in st.set))st.set[k]=d[k];if(!st.set.home)st.set.home={sum:true,search:true,actions:true};if(!(st.cur<st.lists.length))st.cur=0}
+function fixSt(){if(!st.set)st.set={};const d={name:'מרים',mode:'auto',fs:16,g1:null,g2:null,ink:null,pat:true,snd:true};for(const k in d)if(!(k in st.set))st.set[k]=d[k];if(!st.set.home)st.set.home={sum:true,search:true,actions:true};if(!Array.isArray(st.set.aiLib))st.set.aiLib=[];if(!(st.cur<st.lists.length))st.cur=0}
 let only=false,q='',menu=null,undo=null,shareMode='miss';
 function saveLocal(){try{localStorage.setItem(KEY,JSON.stringify({st,at:stAt}))}catch(e){}}
 let ref=null,remoteOK=false,lastJson=null,writing=false,again=false,pushT=null;
@@ -447,6 +496,7 @@ function applySet(){const s=st.set,R=document.documentElement;
 function renderHome(){const h=$('#home');if(!h)return;const l=L(),inCart=l.cats.flatMap(c=>c.items).filter(x=>x.inCart).length;
  h.innerHTML=`<div class="hhead">${document.querySelector('.brand svg').outerHTML}<h1>רשימרקט</h1><p>הסופר שלך בכיס</p><div class="greet">${esc(greeting())}</div></div>
 <div class="hsec">הרשימות שלי</div><div class="hlists">${st.lists.map((x,i)=>{const m=x.cats.flatMap(c=>c.items).filter(y=>!y.have).length;return `<button class="hlist" data-act="hopen" data-i="${i}"><span class="e">${E(x.emoji||listEmoji(x.name))}</span><span><strong>${esc(x.name)}</strong><small>${m?`חסרים ${m} מוצרים`:'הכל בבית'}</small></span><span class="n${m?'':' ok'}">${m||'✓'}</span></button>`}).join('')}</div>
+<form class="aihome" data-ai-form="1"><strong>✨ יצירת אימוג׳י</strong><span class="hint" style="margin:0">כותבים מה רוצים לראות, למשל ״בצל סגול״</span><div class="row"><input id="h-ai" maxlength="160" placeholder="בצל סגול" aria-label="מה לצייר" autocomplete="off" enterkeyhint="go"><button class="btn" type="submit">ליצור</button></div></form>
 <div class="hsec">מה עושים? <span style="font-weight:400">(ברשימה ״${esc(l.name)}״)</span></div>
 <div class="hgrid"><button class="htile add" data-act="qadd"><span class="e">➕</span>הוספת מוצר<small>מהירה, לכל קטגוריה</small></button><button class="htile cart" data-act="cart"><span class="e">🛒</span>העגלה<small>${inCart?`${inCart} כבר בעגלה`:'עוד ריקה'}</small></button><button class="htile" data-act="hsearch"><span class="e">🔍</span>חיפוש מוצר</button><button class="htile" data-act="share"><span class="e">💬</span>שיתוף לוואטסאפ</button><button class="htile" data-act="addlist"><span class="e">📝</span>רשימה חדשה</button><button class="htile" data-act="settings"><span class="e">⚙️</span>הגדרות</button><button class="htile go" data-act="hfinish" style="grid-column:1/-1;min-height:72px;flex-direction:row;gap:12px"><span class="e" style="font-size:30px">🎉</span>סיימתי קנייה</button><button class="htile inst" data-act="install"><span class="e" style="font-size:30px">📲</span><span>התקנה כאפליקציה<small style="display:block">אייקון במסך הבית, עובד גם בלי אינטרנט</small></span></button></div>
 <p class="note"><span id="sync2" class="${$('#sync')?$('#sync').className:'sync'}">${$('#sync')?esc($('#sync').textContent):''}</span></p>`}
@@ -518,6 +568,65 @@ function catSheet(ci,d){const c=ci==null?null:L().cats[ci];d=d||{name:c?c.name:'
 function readCat(){const d=menu.d;d.name=$('#c-name').value;d.color=$('#c-col').value;return d}
 function listSheet(isNew,d){const l=L();d=d||{name:isNew?'':l.name,emoji:isNew?'':(l.emoji||listEmoji(l.name))};menu={isNew,d};
  openSheet(`<h3>${isNew?'רשימה חדשה':'עריכת הרשימה'}</h3><label>שם<input id="l-name" value="${esc(d.name)}" placeholder="למשל: שוק"></label>${embtn('listem',d.emoji||listEmoji(d.name||''))}<div class="row"><button class="btn" data-act="savelist">${isNew?'יצירה':'שמירה'}</button>${isNew?'':'<button class="btn danger" data-act="dellist">מחיקת הרשימה</button>'}<button class="btn ghost" data-act="close">סגירה</button></div>`)}
+const AIST=[['צבעוני','flat colorful emoji, like Apple or Google emoji'],['חמוד','cute kawaii, round friendly shapes, pastel colors, tiny happy face if it fits'],['מינימליסטי','minimal flat icon, 2-3 bold colors, no shading'],['תלת־ממד','glossy 3D-looking emoji with gradients and highlights'],['ציור יד','hand-drawn doodle look with thick dark outlines and bright fills']];
+let ai={desc:'',sty:0,res:[],sel:-1,busy:false,err:''};
+const aiImg=v=>`<img src="data:image/svg+xml;charset=utf-8,${encodeURIComponent(String(v).slice(4))}" alt="">`;
+const COLW=[['סגול','#8b3fc4'],['סגולה','#8b3fc4'],['סגולים','#8b3fc4'],['סגולות','#8b3fc4'],['אדום','#e03131'],['אדומה','#e03131'],['אדומים','#e03131'],['אדומות','#e03131'],['ירוק','#2f9e44'],['ירוקה','#2f9e44'],['ירוקים','#2f9e44'],['ירוקות','#2f9e44'],['כחול','#1c7ed6'],['כחולה','#1c7ed6'],['כחולים','#1c7ed6'],['כחולות','#1c7ed6'],['צהוב','#f2c200'],['צהובה','#f2c200'],['צהובים','#f2c200'],['צהובות','#f2c200'],['כתום','#f08c00'],['כתומה','#f08c00'],['כתומים','#f08c00'],['כתומות','#f08c00'],['ורוד','#f06595'],['ורודה','#f06595'],['ורודים','#f06595'],['ורודות','#f06595'],['שחור','#343a40'],['שחורה','#343a40'],['שחורים','#343a40'],['שחורות','#343a40'],['לבן','#f1f3f5'],['לבנה','#f1f3f5'],['לבנים','#f1f3f5'],['לבנות','#f1f3f5'],['חום','#8d5524'],['חומה','#8d5524'],['חומים','#8d5524'],['חומות','#8d5524'],['זהב','#d4a017'],['זהוב','#d4a017'],['זהובה','#d4a017'],['כסף','#adb5bd'],['כסוף','#adb5bd'],['כסופה','#adb5bd'],['תכלת','#4dabf7'],['טורקיז','#12b886'],['אפור','#868e96'],['אפורה','#868e96'],['בורדו','#8b1e3f'],['קרם','#f3e3c3'],['מנטה','#63e6be']];
+function aiFree(desc){const w=norm(desc).split(/[\s,.\-\/]+/).filter(Boolean);let col=null;const rest=[];
+ for(const x of w){const c=COLW.find(([k])=>fold(k)===fold(x));if(c&&!col)col=c[1];else rest.push(x)}
+ const txt=rest.join(' ');let base=txt?emojiFor(txt):'🛒';
+ if(base==='🛒'){for(const x of rest){const e=emojiFor(x);if(e!=='🛒'){base=e;break}}}
+ if(base==='🛒'){const e=listEmoji(txt||desc);if(e!=='📝')base=e}
+ if(base==='🛒'&&!col)return null;
+ const F='Apple Color Emoji, Segoe UI Emoji, Noto Color Emoji, sans-serif';
+ const t=(c,bg,fs)=>{let m='';if(c){const h=c.replace('#',''),r=parseInt(h.slice(0,2),16)/255*1.5,g=parseInt(h.slice(2,4),16)/255*1.5,b=parseInt(h.slice(4,6),16)/255*1.5;const row=k=>`${(.3*k).toFixed(3)} ${(.59*k).toFixed(3)} ${(.11*k).toFixed(3)} 0 0`;m=`<defs><filter id="t" color-interpolation-filters="sRGB"><feColorMatrix type="matrix" values="${row(r)} ${row(g)} ${row(b)} 0 0 0 1 0"/></filter></defs>`}
+  return 'svg:'+`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">${m}${bg?`<rect x="2" y="2" width="60" height="60" rx="16" fill="${bg}"/>`:''}<text x="32" y="${bg?35:34}" font-size="${fs}" text-anchor="middle" dominant-baseline="central" font-family="${F}"${c?' filter="url(#t)"':''}>${esc(base)}</text></svg>`};
+ const soft=c=>{const h=c.replace('#',''),mix=i=>Math.round(parseInt(h.slice(i,i+2),16)*.25+255*.75).toString(16).padStart(2,'0');return '#'+mix(0)+mix(2)+mix(4)};
+ return col?[t(col,null,48),t(col,soft(col),40),t(null,col,40)]:[t(null,null,48),t(null,'#ffe066',40),t(null,'#8ec5ff',40)]}
+function aiSheet(){menu={ai:1};const lib=st.set.aiLib||[],l=L();
+ const sg=[...new Set(l.cats.flatMap(c=>c.items).filter(x=>x.emoji==='🛒').map(x=>x.name))].slice(0,6);
+ const cur=ai.sel>=0?(ai.sel<100?ai.res[ai.sel]:lib[ai.sel-100]):null;
+ const cells=ai.busy||ai.res.length?`<div class="aig">${[0,1,2].map(i=>{const v=ai.res[i];return v==='wait'?`<div class="aic wait" aria-label="מציירת">מציירת…</div>`:v?`<button class="aic${ai.sel===i?' on':''}" data-act="aipick" data-i="${i}" aria-label="גרסה ${i+1}">${aiImg(v)}</button>`:`<div class="aic">לא יצא הפעם</div>`}).join('')}</div>`:'';
+ openSheet(`<div class="aip"><h3>✨ סטודיו אימוג׳י AI</h3><p class="hint" style="margin:-6px 0 10px">כותבים מוצר, רעיון או תיאור חופשי, ו-Claude מצייר שלוש גרסאות לבחירה</p>
+${true?`<textarea id="ai-d" maxlength="160" placeholder="למשל: חלה מתוקה עם שומשום, או חתול שקונה ירקות" aria-label="מה לצייר">${esc(ai.desc)}</textarea>
+${sg.length?`<div class="hint">מוצרים ברשימה שעוד אין להם אימוג׳י מתאים:</div><div class="aisg">${sg.map(n=>`<button data-act="aisug" data-n="${esc(n)}">${esc(n)}</button>`).join('')}</div>`:''}
+${SAMPLE?`<div class="aist" role="group" aria-label="סגנון">${AIST.map(([n],i)=>`<button class="chip${ai.sty===i?' on':''}" data-act="aisty" data-i="${i}">${n}</button>`).join('')}</div>`:''}
+<button class="btn" data-act="aigo" style="width:100%"${ai.busy?' disabled':''}>${ai.busy?'מציירת…':ai.res.length?'✨ ליצור שוב':'✨ ליצור 3 גרסאות'}</button><p class="aimode">${SAMPLE?'Claude מצייר אייקון חדש לגמרי':'מצב חינמי: לוקח אימוג׳י קיים וצובע אותו לפי הבקשה'}</p>${!SAMPLE&&window.RM_AIKEY?`<details class="aikey"><summary>רוצה ש-Claude יצייר באמת?</summary><p class="hint">באפליקציה המותקנת צריך מפתח API אישי של Anthropic (בתשלום לפי שימוש, בערך אגורות לציור). המפתח נשמר רק בטלפון הזה.</p><div class="row"><input id="ai-key" type="password" placeholder="sk-ant-..." autocomplete="off" aria-label="מפתח API"><button class="btn" data-act="aikey">שמירה</button></div></details>`:''}${window.RM_AIKEY&&SAMPLE&&window.RM_AIKEY.get()?`<p class="aimode"><button class="btn ghost" style="height:34px;font-size:13px" data-act="aikeyoff">הסרת המפתח</button></p>`:''}${ai.err?`<p class="hint" style="color:var(--red)">${esc(ai.err)}</p>`:''}${cells}`:''}
+${cur?`<div class="row"><button class="btn" data-act="aiput">לשים על…</button>${ai.sel<100?`<button class="btn ghost" data-act="aisave">${lib.includes(cur)?'✓ שמור באוסף':'שמירה באוסף'}</button>`:''}</div>`:''}
+${lib.length?`<hr><h4>האוסף שלי <small style="color:var(--mut);font-weight:400">(${lib.length})</small></h4><div class="ailib">${lib.map((v,i)=>`<div><button class="aic${ai.sel===100+i?' on':''}" data-act="aipick" data-i="${100+i}" aria-label="מהאוסף">${aiImg(v)}</button><button class="x" data-act="aidel" data-i="${i}" aria-label="מחיקה מהאוסף">✕</button></div>`).join('')}</div>`:''}
+<div class="row"><button class="btn ghost" data-act="close">סגירה</button></div></div>`)}
+function aiCur(){return ai.sel>=100?st.set.aiLib[ai.sel-100]:ai.res[ai.sel]}
+function aiTarget(t){menu={ai:2,t};const l=L();let rows;
+ if(t==='list')rows=st.lists.map(x=>({id:x.id,e:x.emoji||listEmoji(x.name),n:x.name}));
+ else if(t==='cat')rows=l.cats.map(c=>({id:c.id,e:c.emoji,n:c.name}));
+ else rows=l.cats.flatMap(c=>c.items.map(x=>({id:x.id,e:x.emoji,n:x.name,u:x.emoji==='🛒',m:ai.desc&&norm(x.name)===norm(ai.desc)}))).sort((a,b)=>(b.m-a.m)||(b.u-a.u));
+ openSheet(`<h3>על מה לשים?</h3><div class="pv"><span id="pv">${E(aiCur())}</span><div><strong>בוחרים למה האימוג׳י החדש</strong><small>אפשר לשים אותו על כמה דברים</small></div></div><div class="seg">${[['item','מוצר'],['cat','קטגוריה'],['list','רשימה']].map(([k,n])=>`<button class="${k===t?'on':''}" data-act="aitgt" data-t="${k}">${n}</button>`).join('')}</div><div style="margin-top:12px">${rows.map(r=>`<button class="crow pick" data-act="aiapply" data-id="${r.id}"><span class="em">${E(r.e)}</span><span>${esc(r.n)}</span>${r.m?'<span class="st">מתאים</span>':r.u?'<span class="st">בלי אימוג׳י</span>':''}</button>`).join('')||'<p>אין כאן עדיין כלום</p>'}</div><div class="row"><button class="btn ghost" data-act="aiopen">חזרה לסטודיו</button></div>`)}
+function aiAddLib(v){const lib=st.set.aiLib;if(!lib.includes(v)){lib.unshift(v);if(lib.length>30)lib.length=30}}
+function aiAct(a,b){
+ const d=$('#ai-d');if(d)ai.desc=d.value;
+ if(a==='aiopen'){aiSheet();return true}
+ if(a==='aisty'){ai.sty=+b.dataset.i;aiSheet();return true}
+ if(a==='aisug'){ai.desc=b.dataset.n;aiSheet();return true}
+ if(a==='aipick'){ai.sel=+b.dataset.i;aiSheet();return true}
+ if(a==='aisave'){const v=aiCur();if(v){aiAddLib(v);save();aiSheet();toast('נשמר באוסף. הוא יופיע גם בבחירת אימוג׳י')}return true}
+ if(a==='aidel'){const i=+b.dataset.i,v=st.set.aiLib[i];st.set.aiLib.splice(i,1);if(ai.sel>=100)ai.sel=-1;save();aiSheet();toast('נמחק מהאוסף',()=>{st.set.aiLib.splice(i,0,v);save();if(menu&&menu.ai===1)aiSheet()});return true}
+ if(a==='aikey'){const k=($('#ai-key')||{}).value||'';if(!/^sk-ant-/.test(k.trim())){toast('מפתח של Anthropic מתחיל ב-sk-ant-');return true}window.RM_AIKEY.set(k.trim());window.claude.use('sample').then(f=>{SAMPLE=f;ai.res=[];ai.err='';aiSheet();toast('מעכשיו Claude מצייר')});return true}
+ if(a==='aikeyoff'){window.RM_AIKEY.set('');SAMPLE=null;ai.res=[];aiSheet();toast('המפתח הוסר');return true}
+ if(a==='aiput'){aiTarget('item');return true}
+ if(a==='aitgt'){aiTarget(b.dataset.t);return true}
+ if(a==='aiapply'){const v=aiCur(),t=menu.t,id=b.dataset.id,l=L();if(!v)return true;let o;
+  if(t==='list')o=st.lists.find(x=>x.id===id);else if(t==='cat')o=l.cats.find(x=>x.id===id);else{const f=findItem(id);o=f&&f.it;if(o)o.manual=1}
+  if(!o)return true;const old=o.emoji;o.emoji=v;aiAddLib(v);save();render();if(document.body.classList.contains('athome'))renderHome();aiTarget(t);
+  toast(`האימוג׳י הוחלף ל״${o.name}״`,()=>{o.emoji=old;save();render();if(menu&&menu.ai===2)aiTarget(menu.t)});return true}
+ if(a==='aiplib'){if(!pk)return true;pk.sel=st.set.aiLib[+b.dataset.i];const v=$('#pv');if(v)v.innerHTML=E(pk.sel);document.querySelectorAll('.egrid .on,.plib .on').forEach(x=>x.classList.remove('on'));b.classList.add('on');return true}
+ if(a==='aigo'){const desc=norm(ai.desc);if(!desc){if(d)d.focus();toast('כתבי מה לצייר');return true}if(ai.busy)return true;
+  if(!SAMPLE){const r=aiFree(desc);ai.desc=desc;ai.sel=-1;if(!r){ai.res=[];ai.err='לא מצאתי אימוג׳י שמתאים לזה. נסי מילה אחרת, למשל ״בצל סגול״ או ״תפוח ירוק״';}else{ai.res=r;ai.err='';ai.sel=0}aiSheet();return true}
+  ai.desc=desc;ai.busy=true;ai.err='';ai.res=['wait','wait','wait'];ai.sel=-1;aiSheet();const sty=AIST[ai.sty][1];let codes=[];
+  const redraw=()=>{if(menu&&menu.ai===1)aiSheet()};
+  Promise.all([0,1,2].map(i=>new Promise(r=>setTimeout(r,i*350)).then(()=>genIcon(desc,sty)).then(svg=>{if(!svg)throw {code:'bad'};ai.res[i]='svg:'+svg;if(ai.sel<0)ai.sel=i}).catch(e=>{ai.res[i]=null;codes.push(e&&e.code)}).finally(redraw))).then(()=>{ai.busy=false;
+   if(!ai.res.some(Boolean)){ai.res=[];ai.err=codes.includes('bad_key')?'המפתח לא התקבל. כדאי לבדוק שהעתקת אותו במלואו':codes.includes('not_granted')?'אין הרשאה ליצור אימוג׳ים. אפשר לאשר את ההרשאה ולנסות שוב':codes.includes('rate_limited')?'יותר מדי בקשות. אפשר לנסות שוב בעוד דקה':'לא הצלחתי לצייר הפעם. אפשר לנסות שוב או לנסח אחרת'}
+   redraw()});return true}
+ return false}
 function emMgr(t){menu={emt:t};const l=L();let rows;
  if(t==='list')rows=st.lists.map(x=>({id:x.id,e:x.emoji||listEmoji(x.name),n:x.name,u:false}));
  else if(t==='cat')rows=l.cats.map(c=>({id:c.id,e:c.emoji,n:c.name,u:c.emoji==='🧺'}));
@@ -527,7 +636,7 @@ function shareText(){const l=L();let s=`🛒 רשימרקט · ${l.name}\n`;for(
 function shareSheet(){const t=shareText();openSheet(`<h3>שיתוף לוואטסאפ</h3><div class="seg"><button class="${shareMode==='miss'?'on':''}" data-act="shm" data-m="miss">רק מה שחסר</button><button class="${shareMode==='all'?'on':''}" data-act="shm" data-m="all">הכל</button></div><pre>${esc(t)}</pre><div class="row"><a class="btn wa" href="https://wa.me/?text=${encodeURIComponent(t)}" target="_blank" rel="noopener">פתיחה בוואטסאפ</a><button class="btn ghost" data-act="copy">העתקה</button><button class="btn ghost" data-act="close">סגירה</button></div>`)}
 function cartSheet(){const l=L();const its=l.cats.flatMap(c=>c.items).filter(x=>!x.have||x.inCart);
  openSheet(`<h3>העגלה שלי</h3><p style="margin:-6px 0 8px;color:var(--mut);font-size:14px">לחיצה על מוצר מסמנת ״קניתי״, ולחיצה נוספת מחזירה אותו לרשימה כחסר</p>${its.map(x=>`<button class="crow${x.inCart?' in':''}" data-act="ctog" data-id="${x.id}"><span class="em">${E(x.emoji)}</span><span>${esc(x.name)}${x.qty>1?' ×'+x.qty:''}</span><span class="st">${x.inCart?'✓ קניתי':'עוד לא'}</span></button>`).join('')||'<p>העגלה ריקה. כשמסמנים מוצר כ״קניתי״ הוא קופץ לכאן.</p>'}<div class="row"><button class="btn" data-act="close">סגירה</button></div>`)}
-function setSheet(){const s=st.set;openSheet(`<h3>הגדרות</h3><label>השם שלך לברכה<input id="s-name" value="${esc(s.name||'')}" placeholder="למשל: מרים" maxlength="30" autocomplete="off"></label><p class="hint">יופיע במסך הפתיחה: ״${esc(greeting())}״</p><label>מצב תצוגה</label><div class="seg">${[['auto','אוטומטי'],['day','יום'],['night','לילה']].map(([k,n])=>`<button class="${s.mode===k?'on':''}" data-act="mode" data-m="${k}">${n}</button>`).join('')}</div><label for="s-fs">גודל כתב: <b id="s-fv">${s.fs}</b></label><input type="range" id="s-fs" min="14" max="24" value="${s.fs}"><label>רקע בגרדיאנט</label><div class="row"><span>למעלה</span><input type="color" id="s-g1" value="${s.g1||'#fff8ee'}" aria-label="צבע עליון"><span>למטה</span><input type="color" id="s-g2" value="${s.g2||'#fff8ee'}" aria-label="צבע תחתון"><button class="btn ghost" data-act="resetbg">ברירת מחדל</button></div><label>צבע כתב</label><div class="row"><input type="color" id="s-ink" value="${s.ink||(isDark()?'#f7ede6':'#2a1a10')}" aria-label="צבע כתב"><b style="flex:1;color:var(--ink)">ככה ייראה הטקסט</b><button class="btn ghost" data-act="resetink">ברירת מחדל</button></div><label>ציור ברקע</label><div class="bgs">${BGS.map(([k,n])=>`<button class="bgc${bgKey()===k?' on':''}" data-act="bgp" data-k="${k}" style="background-image:${patUrl(k,isDark())},linear-gradient(165deg,var(--g1),var(--g2))"><span>${n}</span></button>`).join('')}</div><button class="crow pick" data-act="emmgr" style="margin-top:10px"><span class="em">😀</span><span><strong>אימוג׳ים</strong><br><small style="color:var(--mut)">בחירה ושינוי לרשימות, קטגוריות ומוצרים</small></span><span style="color:var(--mut)">›</span></button><div class="toggle"><span>כמויות למוצרים<br><small style="color:var(--mut)">מוסיף ליד כל מוצר כפתורי − ו-＋</small></span><input type="checkbox" id="s-qty"${s.qty?' checked':''}></div><div class="toggle"><span>צלילים</span><input type="checkbox" id="s-snd"${s.snd?' checked':''}></div><label style="margin-top:16px">מה יופיע במסך הבית</label><div class="toggle"><span>כרטיס סיכום החסרים</span><input type="checkbox" id="h-sum"${s.home.sum?' checked':''}></div><div class="toggle"><span>שורת חיפוש</span><input type="checkbox" id="h-search"${s.home.search?' checked':''}></div><div class="toggle"><span>כפתורי ״רק מה שחסר״ ו״סיימתי״</span><input type="checkbox" id="h-actions"${s.home.actions?' checked':''}></div><hr><h4>ייבוא, גיבוי ושחזור</h4><button class="crow pick" data-act="importtxt"><span class="em">📋</span><span><strong>ייבוא רשימה מטקסט</strong><br><small style="color:var(--mut)">מוואטסאפ או מהפתקים</small></span><span style="color:var(--mut)">›</span></button><div class="row"><button class="btn ghost" data-act="export">שמירת גיבוי לקובץ</button><button class="btn ghost" data-act="restore">שחזור מקובץ</button><input type="file" id="s-file" accept=".json,application/json" hidden></div><p class="hint">הרשימה נשמרת במכשיר הזה. כדאי לשמור מדי פעם גיבוי לקובץ, ואפשר לשחזר אותו גם במכשיר אחר. האפליקציה מתעדכנת לבד בכל שינוי.</p><div class="row"><button class="btn" data-act="close">סיום</button></div>`)}
+function setSheet(){const s=st.set;openSheet(`<h3>הגדרות</h3><label>השם שלך לברכה<input id="s-name" value="${esc(s.name||'')}" placeholder="למשל: מרים" maxlength="30" autocomplete="off"></label><p class="hint">יופיע במסך הפתיחה: ״${esc(greeting())}״</p><label>מצב תצוגה</label><div class="seg">${[['auto','אוטומטי'],['day','יום'],['night','לילה']].map(([k,n])=>`<button class="${s.mode===k?'on':''}" data-act="mode" data-m="${k}">${n}</button>`).join('')}</div><label for="s-fs">גודל כתב: <b id="s-fv">${s.fs}</b></label><input type="range" id="s-fs" min="14" max="24" value="${s.fs}"><label>רקע בגרדיאנט</label><div class="row"><span>למעלה</span><input type="color" id="s-g1" value="${s.g1||'#fff8ee'}" aria-label="צבע עליון"><span>למטה</span><input type="color" id="s-g2" value="${s.g2||'#fff8ee'}" aria-label="צבע תחתון"><button class="btn ghost" data-act="resetbg">ברירת מחדל</button></div><label>צבע כתב</label><div class="row"><input type="color" id="s-ink" value="${s.ink||(isDark()?'#f7ede6':'#2a1a10')}" aria-label="צבע כתב"><b style="flex:1;color:var(--ink)">ככה ייראה הטקסט</b><button class="btn ghost" data-act="resetink">ברירת מחדל</button></div><label>ציור ברקע</label><div class="bgs">${BGS.map(([k,n])=>`<button class="bgc${bgKey()===k?' on':''}" data-act="bgp" data-k="${k}" style="background-image:${patUrl(k,isDark())},linear-gradient(165deg,var(--g1),var(--g2))"><span>${n}</span></button>`).join('')}</div><button class="crow pick" data-act="emmgr" style="margin-top:10px"><span class="em">😀</span><span><strong>אימוג׳ים</strong><br><small style="color:var(--mut)">בחירה ושינוי לרשימות, קטגוריות ומוצרים</small></span><span style="color:var(--mut)">›</span></button><button class="crow pick" data-act="aiopen"><span class="em">✨</span><span><strong>סטודיו אימוג׳י AI</strong><br><small style="color:var(--mut)">יצירת אימוג׳ים חדשים לפי בקשה</small></span><span style="color:var(--mut)">›</span></button><div class="toggle"><span>כמויות למוצרים<br><small style="color:var(--mut)">מוסיף ליד כל מוצר כפתורי − ו-＋</small></span><input type="checkbox" id="s-qty"${s.qty?' checked':''}></div><div class="toggle"><span>צלילים</span><input type="checkbox" id="s-snd"${s.snd?' checked':''}></div><label style="margin-top:16px">מה יופיע במסך הבית</label><div class="toggle"><span>כרטיס סיכום החסרים</span><input type="checkbox" id="h-sum"${s.home.sum?' checked':''}></div><div class="toggle"><span>שורת חיפוש</span><input type="checkbox" id="h-search"${s.home.search?' checked':''}></div><div class="toggle"><span>כפתורי ״רק מה שחסר״ ו״סיימתי״</span><input type="checkbox" id="h-actions"${s.home.actions?' checked':''}></div><hr><h4>ייבוא, גיבוי ושחזור</h4><button class="crow pick" data-act="importtxt"><span class="em">📋</span><span><strong>ייבוא רשימה מטקסט</strong><br><small style="color:var(--mut)">מוואטסאפ או מהפתקים</small></span><span style="color:var(--mut)">›</span></button><div class="row"><button class="btn ghost" data-act="export">שמירת גיבוי לקובץ</button><button class="btn ghost" data-act="restore">שחזור מקובץ</button><input type="file" id="s-file" accept=".json,application/json" hidden></div><p class="hint">הרשימה נשמרת במכשיר הזה. כדאי לשמור מדי פעם גיבוי לקובץ, ואפשר לשחזר אותו גם במכשיר אחר. האפליקציה מתעדכנת לבד בכל שינוי.</p><div class="row"><button class="btn" data-act="close">סיום</button></div>`)}
 function importSheet(){menu={imp:1};openSheet(`<h3>ייבוא רשימה מטקסט</h3><p class="hint" style="margin:-6px 0 8px">שורה שמסתיימת בנקודתיים היא קטגוריה, וכל שורה אחרת היא מוצר. המוצרים נכנסים לרשימה ״${esc(L().name)}״ כחסרים.</p><textarea id="i-txt" placeholder="ירקות:&#10;עגבניות&#10;מלפפונים&#10;&#10;חלבי:&#10;חלב"></textarea><div class="row"><button class="btn" data-act="doimport">ייבוא</button><button class="btn ghost" data-act="settings">חזרה</button></div>`)}
 function importText(t){const l=L();let cat=null,n=0,dup=0;const boxes=/^\s*\[[^\]]*\]/m.test(t);
  for(let raw of t.split(/\r?\n/)){const isBox=/^\s*(\[[^\]]*\]|[-•*🔴🟢✅☐])/u.test(raw);const nxt=(()=>{const ls=t.split(/\r?\n/);const i=ls.indexOf(raw);for(let j=i+1;j<ls.length;j++)if(ls[j].trim())return ls[j];return ''})();let line=raw.replace(/^\s*(\[[^\]]*\]|[-•*🔴🟢✅☐☑️]|\d+[.)])\s*/u,'').replace(/[✅☑️]/gu,'').trim();if(!line)continue;
@@ -575,6 +684,7 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('[data-act]');
  if(!b){const it=e.target.closest('.item');if(it&&!e.target.closest('.grip')&&!e.target.closest('.qs'))toggle(it.dataset.id);return}
  const a=b.dataset.act,l=L(),ci=+b.dataset.ci;
+ if(a.startsWith('ai')&&aiAct(a,b))return;
  if(a==='fold'){l.cats[ci].open=!l.cats[ci].open}
  else if(a==='up'||a==='down'){const j=a==='up'?ci-1:ci+1;if(j<0||j>=l.cats.length)return;[l.cats[ci],l.cats[j]]=[l.cats[j],l.cats[ci]]}
  else if(a==='list'){st.cur=+b.dataset.i}
@@ -666,7 +776,8 @@ async function initExtras(){if(!window.claude||!window.claude.use)return;
   DICT.onState(({state})=>{if(state==='idle'&&micCi!=null){micCi=null;render()}});
  }catch(e){DICT=null}render()}
  try{DL=await window.claude.use('downloads')}catch(e){DL=null}
- try{SAMPLE=await window.claude.use('sample')}catch(e){SAMPLE=null}}
+ try{SAMPLE=await window.claude.use('sample')}catch(e){SAMPLE=null}
+ if(menu&&menu.ai)aiSheet()}
 async function doExport(){const data=JSON.stringify({app:'reshimarket',v:2,at:stAt,st},null,1);const d=new Date();const fn=`reshimarket-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.json`;
  if(DL){try{await DL.save({filename:fn,data});toast('הגיבוי נשמר');return}catch(e){if(e&&e.code&&/declin|cancel|dismiss/i.test(e.code)){return}}}
  try{await navigator.clipboard.writeText(data);toast('הגיבוי הועתק. אפשר להדביק אותו בפתק')}catch(e){toast('לא הצלחתי לשמור קובץ כאן')}}

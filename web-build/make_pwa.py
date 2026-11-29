@@ -79,7 +79,24 @@ body.pwa-in .htile.inst{display:none}
    if(navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:o.filename});return}catch(e){if(e&&e.name==='AbortError')throw{code:'cancelled'}}}}
   var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=o.filename;document.body.appendChild(a);a.click();
   setTimeout(function(){URL.revokeObjectURL(a.href);a.remove()},4000)}}}
- window.claude={use:async function(n){return n==='dictation'?webDict():n==='downloads'?webDL():null}};
+ /* Emoji studio: the app draws for free on its own; with the person's own
+    Anthropic API key (kept only in this browser) Claude draws new icons. */
+ var KEYK='reshimarket-ai-key';
+ window.RM_AIKEY={get:function(){try{return localStorage.getItem(KEYK)||''}catch(e){return ''}},
+  set:function(k){try{k?localStorage.setItem(KEYK,k):localStorage.removeItem(KEYK)}catch(e){}}};
+ function webSample(){var key=window.RM_AIKEY.get();if(!key)return null;
+  return async function(prompt){var res;
+   try{res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{
+     'content-type':'application/json','x-api-key':window.RM_AIKEY.get(),'anthropic-version':'2026-10-21',
+     'anthropic-beta':'server-side-fallback-2026-07-01','anthropic-dangerous-direct-browser-access':'true'},
+    body:JSON.stringify({model:'claude-opus-5-5',max_tokens:16000,output_config:{effort:'low'},fallbacks:'default',
+     messages:[{role:'user',content:prompt}]})})}catch(e){throw{code:'network'}}
+   if(res.status===401||res.status===403)throw{code:'bad_key'};
+   if(res.status===429||res.status===529)throw{code:'rate_limited'};
+   if(!res.ok)throw{code:'error'};
+   var m=await res.json();if(m.stop_reason==='refusal')throw{code:'bad'};
+   return{text:(m.content||[]).filter(function(b){return b.type==='text'}).map(function(b){return b.text}).join('')}}}
+ window.claude={use:async function(n){return n==='dictation'?webDict():n==='downloads'?webDL():n==='sample'?webSample():null}};
 })();
 </script>
 '''
